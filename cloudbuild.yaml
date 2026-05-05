@@ -1,0 +1,47 @@
+steps:
+# Build App1
+- name: 'gcr.io/cloud-builders/docker'
+  args: [
+    'build',
+    '-t',
+    'us-central1-docker.pkg.dev/new-cicd-494710)/gke-repo/new-app',
+    './gke-cicd/app1'
+  ]
+
+# Push App1
+- name: 'gcr.io/cloud-builders/docker'
+  args: [
+    'push',
+    'us-central1-docker.pkg.dev/new-cicd-494710)/gke-repo/new-app'
+  ]
+
+# Build App2
+- name: 'gcr.io/cloud-builders/docker'
+  args: [
+    'build',
+    '-t',
+    'us-central1-docker.pkg.dev/new-cicd-494710)/gke-repo/flask-image',
+    './gke-cicd/app2'
+  ]
+
+# Push App2
+- name: 'gcr.io/cloud-builders/docker'
+  args: [
+    'push',
+    'us-central1-docker.pkg.dev/new-cicd-494710)/gke-repo/flask-image'
+  ]
+
+# Deploy
+- name: 'google/cloud-sdk:latest'
+  entrypoint: 'bash'
+  args:
+    - '-c'
+    - |
+      set -e
+
+      gcloud deploy apply --file gke-cicd/deploy/pipeline.yaml --region=us-central1
+      gcloud deploy apply --file gke-cicd/deploy/dev.yaml --region=us-central1
+      gcloud deploy apply --file gke-cicd/deploy/prod.yaml --region=us-central1
+
+      gcloud deploy releases create app-release-${SHORT_SHA} \
+        --deliver
